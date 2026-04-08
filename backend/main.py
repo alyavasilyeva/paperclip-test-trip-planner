@@ -21,14 +21,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+import db
 from agent import chat
 from models import ChatRequest, ChatResponse, PlanTripRequest, PlanTripResponse
 from weather import geocode, get_weather_forecast
 
 load_dotenv()
-
-# In-memory session store: session_id -> list of messages
-sessions: dict[str, list[dict]] = {}
 
 anthropic_client: Optional[anthropic.AsyncAnthropic] = None
 
@@ -36,6 +34,7 @@ anthropic_client: Optional[anthropic.AsyncAnthropic] = None
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global anthropic_client
+    db.init_db()
     api_key = os.getenv("ANTHROPIC_API_KEY")
     if not api_key:
         raise RuntimeError("ANTHROPIC_API_KEY environment variable not set")
@@ -67,30 +66,31 @@ async def health():
 @app.post("/api/sessions")
 async def create_session():
     session_id = str(uuid.uuid4())
-    sessions[session_id] = []
+    db.create_session(session_id)
     return {"session_id": session_id}
 
 
 @app.get("/api/sessions/{session_id}")
 async def get_session(session_id: str):
-    if session_id not in sessions:
+    if not db.session_exists(session_id):
         raise HTTPException(status_code=404, detail="Session not found")
-    return {"session_id": session_id, "messages": sessions[session_id]}
+    return {"session_id": session_id, "messages": db.get_messages(session_id)}
 
 
 @app.post("/api/chat", response_model=ChatResponse)
 async def chat_endpoint(req: ChatRequest):
-    if req.session_id not in sessions:
+    if not db.session_exists(req.session_id):
         raise HTTPException(status_code=404, detail="Session not found. Create a session first.")
 
     # Append user message
-    sessions[req.session_id].append({"role": "user", "content": req.message})
+    db.append_message(req.session_id, {"role": "user", "content": req.message})
 
     # Get agent response
-    reply = await chat(sessions[req.session_id], anthropic_client)
+    messages = db.get_messages(req.session_id)
+    reply = await chat(messages, anthropic_client)
 
     # Append assistant response
-    sessions[req.session_id].append({"role": "assistant", "content": reply})
+    db.append_message(req.session_id, {"role": "assistant", "content": reply})
 
     return ChatResponse(session_id=req.session_id, reply=reply)
 
