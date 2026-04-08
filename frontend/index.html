@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Trip Planner — AI Travel Assistant</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -62,7 +63,6 @@
       border-radius: 12px;
       line-height: 1.6;
       font-size: 15px;
-      white-space: pre-wrap;
     }
 
     .message.user .bubble {
@@ -80,6 +80,32 @@
 
     .message.assistant .bubble strong { color: #7dd3fc; }
     .message.assistant .bubble em { color: #a5f3fc; }
+
+    .message.assistant .bubble h1,
+    .message.assistant .bubble h2,
+    .message.assistant .bubble h3 {
+      color: #7dd3fc;
+      margin: 12px 0 6px;
+      font-weight: 600;
+    }
+    .message.assistant .bubble h1 { font-size: 1.25em; }
+    .message.assistant .bubble h2 { font-size: 1.1em; }
+    .message.assistant .bubble h3 { font-size: 1em; }
+
+    .message.assistant .bubble ul,
+    .message.assistant .bubble ol {
+      padding-left: 20px;
+      margin: 6px 0;
+    }
+
+    .message.assistant .bubble p { margin: 6px 0; }
+    .message.assistant .bubble p + p { margin-top: 8px; }
+
+    .message.assistant .bubble hr {
+      border: none;
+      border-top: 1px solid #334155;
+      margin: 12px 0;
+    }
 
     .typing-indicator {
       display: flex;
@@ -266,7 +292,11 @@
       div.className = `message ${role}`;
       const bubble = document.createElement('div');
       bubble.className = 'bubble';
-      bubble.textContent = text;
+      if (role === 'assistant') {
+        bubble.innerHTML = marked.parse(text);
+      } else {
+        bubble.textContent = text;
+      }
       div.appendChild(bubble);
       chatContainer.appendChild(div);
       chatContainer.scrollTop = chatContainer.scrollHeight;
