@@ -212,6 +212,24 @@
 
     .chip:hover { border-color: #3b82f6; color: #7dd3fc; }
 
+    #export-btn {
+      background: #0f172a;
+      color: #7dd3fc;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.2s, color 0.2s;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+
+    #export-btn:hover { border-color: #3b82f6; color: #38bdf8; }
+
     ::-webkit-scrollbar { width: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
@@ -224,6 +242,9 @@
       <h1>Trip Planner</h1>
       <p>AI-powered travel itineraries</p>
     </div>
+    <button id="export-btn" onclick="exportItinerary()" aria-label="Export itinerary">
+      ⬇ Export
+    </button>
   </header>
 
   <div id="chat-container">
@@ -263,6 +284,7 @@
     const welcomeScreen = document.getElementById('welcome-screen');
     const input = document.getElementById('message-input');
     const sendBtn = document.getElementById('send-btn');
+    const exportBtn = document.getElementById('export-btn');
 
     // Auto-resize textarea
     input.addEventListener('input', () => {
@@ -352,6 +374,7 @@
         const data = await resp.json();
         removeTyping();
         appendMessage('assistant', data.reply);
+        exportBtn.style.display = 'flex';
       } catch (err) {
         removeTyping();
         appendMessage('assistant', `Sorry, something went wrong: ${err.message}`);
@@ -365,6 +388,17 @@
     function sendSuggestion(text) {
       input.value = text;
       sendMessage();
+    }
+
+    async function exportItinerary() {
+      if (!sessionId) return;
+      const url = `${API_BASE}/api/sessions/${sessionId}/export`;
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'itinerary.txt';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
     }
   </script>
 </body>

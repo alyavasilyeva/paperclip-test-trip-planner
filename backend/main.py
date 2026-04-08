@@ -16,7 +16,7 @@ from typing import Optional
 
 import anthropic
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -93,6 +93,20 @@ async def chat_endpoint(req: ChatRequest):
     db.append_message(req.session_id, {"role": "assistant", "content": reply})
 
     return ChatResponse(session_id=req.session_id, reply=reply)
+
+
+@app.get("/api/sessions/{session_id}/export")
+async def export_session(session_id: str):
+    messages = db.get_messages(session_id)
+    if messages is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+    assistant_texts = [m["content"] for m in messages if m["role"] == "assistant"]
+    body = "\n\n---\n\n".join(assistant_texts)
+    return Response(
+        content=body,
+        media_type="text/plain",
+        headers={"Content-Disposition": "attachment; filename=itinerary.txt"},
+    )
 
 
 @app.post("/api/plan-trip", response_model=PlanTripResponse)
